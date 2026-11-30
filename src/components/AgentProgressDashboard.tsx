@@ -9,9 +9,9 @@ type AgentProgressDashboardProps = {
   project: {
     filesPlanned?: PlannedFile[];
     filesGenerated?: string[];
-    currentFile?: string;
+    currentFile?: string | null;
     status: string;
-    error?: string;
+    error?: string | null;
   };
 };
 
@@ -39,7 +39,7 @@ export default function AgentProgressDashboard({
             <p className="text-xs text-zinc-500 mt-1">
               {isFailed
                 ? "An error occurred during build"
-                : "Writing production-ready React codebase"}
+                : "Writing production-ready codebase"}
             </p>
           </div>
         </div>

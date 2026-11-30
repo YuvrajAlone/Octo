@@ -1,5 +1,6 @@
 import { Inngest } from "inngest";
-import { db, users } from "../db/schema";
+import { users } from "../db/schema";
+import { db } from "../db/index";
 import { eq } from "drizzle-orm";
 
 export const inngest = new Inngest({

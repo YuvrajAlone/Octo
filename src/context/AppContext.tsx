@@ -21,17 +21,25 @@ type ChatResponse = Project & {
   errors?: string[];
 };
 
+type PlannedFile = {
+  path: string;
+  description: string;
+};
+
 type Project = {
   id: string;
   name: string;
   description: string;
-  version: number;
   status: string;
-  published: boolean;
   createdAt: string;
   updatedAt: string;
   files: Record<string, string | { content?: string }>;
   messages: Message[];
+  ownerId: string;
+  filesPlanned?: PlannedFile[];
+  filesGenerated: string[];
+  currentFile: string | null;
+  error: string | null;
 };
 
 type AppContextType = {
@@ -57,8 +65,11 @@ type AppContextType = {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppContextProvider({ children }: { children: ReactNode }) {
-  const { isSignedIn } = useUser();
+  const { isLoaded, isSignedIn, user } = useUser();
   const router = useRouter();
+
+  const clerkReady = isLoaded && isSignedIn && !!user?.id;
+
   const [chatLoading, setChatLoading] = useState(false);
   const [generatingProject, setGeneratingProject] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -72,7 +83,7 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   const [showCode, setShowCode] = useState(false);
 
   const generateWebsite = async (prompt: string) => {
-    if (!prompt.trim() || generatingProject) return;
+    if (!clerkReady || !prompt.trim() || generatingProject) return;
 
     try {
       setGeneratingProject(true);
@@ -102,7 +113,10 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   };
 
   const getProjects = async () => {
+    if (!clerkReady) return;
+
     setLoadingProjects(true);
+
     try {
       const response = await fetch("/api/projects");
 
@@ -121,6 +135,8 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteProject = async (id: string) => {
+    if (!clerkReady) return;
+
     try {
       setLoadDeleteProject(id);
 
@@ -141,6 +157,8 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   };
 
   const loadProject = async (id: string, silent = false) => {
+    if (!clerkReady) return;
+
     if (!silent) setLoadingActiveProject(true);
 
     try {
@@ -160,8 +178,29 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  useEffect(() => {
+    if (!clerkReady || !activeProject?.id) return;
+
+    const isOngoing =
+      activeProject.status === "generating" ||
+      activeProject.status === "pending" ||
+      activeProject.status === "revising";
+
+    if (isOngoing) {
+      setChatLoading(true);
+
+      const interval = setInterval(() => {
+        loadProject(activeProject.id, true);
+      }, 2000);
+
+      return () => clearInterval(interval);
+    } else {
+      setChatLoading(false);
+    }
+  }, [clerkReady, activeProject?.id, activeProject?.status, loadProject]);
+
   const handleChat = async (prompt: string): Promise<void> => {
-    if (!activeProject || !prompt.trim() || chatLoading) return;
+    if (!clerkReady || !activeProject || !prompt.trim() || chatLoading) return;
 
     setChatLoading(true);
 
@@ -193,6 +232,8 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   const debouncedSave = useMemo(
     () =>
       debounce(async (files: Record<string, string>, id: string) => {
+        if (!clerkReady) return;
+
         try {
           await fetch(`/api/projects/${id}/files`, {
             method: "PUT",
@@ -205,7 +246,7 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
           console.error("Failed to auto-save files:", error);
         }
       }, 1000),
-    [],
+    [clerkReady],
   );
 
   useEffect(() => {
@@ -214,8 +255,8 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
     };
   }, [debouncedSave]);
 
-  const updateProjectFiles = async (files: Record<string, string>) => {
-    if (!activeProject || !isSignedIn) return;
+  const updateProjectFiles = (files: Record<string, string>) => {
+    if (!clerkReady || !activeProject) return;
 
     debouncedSave(files, activeProject.id);
   };

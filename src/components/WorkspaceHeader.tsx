@@ -39,14 +39,14 @@ export default function WorkspaceHeader({
         onClick={() => router.push("/")}
         className="flex w-fit cursor-pointer items-center gap-2 justify-self-start"
       >
-        <Image
+        {/* <Image
           src="/favicon.ico"
           alt="OCTO"
           width={27}
           height={27}
           unoptimized
           className="aspect-square"
-        />
+        /> */}
         <span className="text-xl font-semibold tracking-[0.2em] text-white">
           OCTO
         </span>

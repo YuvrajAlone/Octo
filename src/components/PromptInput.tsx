@@ -98,7 +98,7 @@ export default function PromptInput({
               <button
                 type="submit"
                 disabled={!input.trim() || loading}
-                className="flex items-center justify-center p-1.5 rounded-full bg-zinc-200 text-black hover:bg-white disabled:opacity-40 cursor-pointer"
+                className="flex items-center justify-center p-1.5 rounded-full bg-zinc-200 text-black hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading ? (
                   <Loader2Icon size={18} className="animate-spin" />

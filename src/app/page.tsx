@@ -5,7 +5,7 @@ import StructureFlow from "@/src/components/StructureFlow";
 import {
   Loader2Icon,
   ArrowRightIcon,
-  FolderOpenIcon,
+  LayoutDashboard,
   Loader,
   Trash2Icon,
 } from "lucide-react";
@@ -193,7 +193,7 @@ export default function Home() {
               ) : projects.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <div className=" flex size-10 items-center justify-center ">
-                    <FolderOpenIcon className="size-6 text-zinc-400" />
+                    <LayoutDashboard className="size-6 text-zinc-400" />
                   </div>
                   <p className="text-sm font-medium text-zinc-200">
                     No projects yet
@@ -204,9 +204,9 @@ export default function Home() {
 
                   <button
                     onClick={() => setRecents(false)}
-                    className="mt-2 text-sm text-zinc-500 underline underline-offset-4 transition-colors hover:text-zinc-300/70 cursor-pointer"
+                    className="mt-2 text-sm text-zinc-500 underline underline-offset-4 transition-colors hover:text-zinc-300/80 cursor-pointer"
                   >
-                    Let's begin !
+                    Let's begin!
                   </button>
                 </div>
               ) : (
