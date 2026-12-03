@@ -1,5 +1,5 @@
 // Fix double-escaped newlines/quotes from AI JSON string output
-export function normalizeContent(content) {
+export function normalizeContent(content: string): string {
   if (!content) return "";
 
   // Remove BOM if present

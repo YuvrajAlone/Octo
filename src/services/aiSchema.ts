@@ -34,3 +34,6 @@ export const FilePlanSchema = z.object({
 export const FileCodeSchema = z.object({
   code: z.string(),
 });
+
+export type FilePlan = z.input<typeof FilePlanSchema>;
+export type PlannedFile = FilePlan["files"][number];
