@@ -131,7 +131,7 @@ const PreviewPanel = ({ project, activeFile, showCode }: PreviewPanelProps) => {
     <div className="flex h-full min-h-0 w-full  overflow-hidden bg-[#09090b]">
       <SandpackProvider
         key={project.id}
-        template="react"
+        template="react-ts"
         files={sandpackFiles}
         customSetup={{ dependencies }}
         options={{

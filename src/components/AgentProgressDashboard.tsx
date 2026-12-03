@@ -79,7 +79,7 @@ export default function AgentProgressDashboard({
               Planned Files ({completed.length}/{planned.length})
             </span>
 
-            <div className="space-y-2.5 max-h-75 overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-75 overflow-y-auto pr-1 scrollbar-none">
               {planned.map((file) => {
                 const isCompleted = completed.includes(file.path);
                 const isGenerating = current === file.path;
