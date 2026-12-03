@@ -6,8 +6,8 @@ import { NextResponse } from "next/server";
 import { connection } from "next/server";
 
 export async function GET() {
+  await connection();
   try {
-    await connection();
     const user = await protectRoute();
 
     const userProjects = await db
