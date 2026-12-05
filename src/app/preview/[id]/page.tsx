@@ -73,7 +73,7 @@ function Preview() {
   return (
     <div className="h-screen w-screen  bg-[#09090b]  overflow-hidden">
       <SandpackProvider
-        template="react"
+        template="react-ts"
         files={sandpackFiles}
         customSetup={{ dependencies }}
         options={{

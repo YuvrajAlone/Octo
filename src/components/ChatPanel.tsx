@@ -26,7 +26,7 @@ export default function ChatPanel({
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#09090b]">
       {/* Messages */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 scrollbar-none">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 scrollbar-none">
         {messages.length === 0 && (
           <div className="flex flex-1 items-center justify-center">
             <p className="text-center text-sm text-zinc-500">How can I help?</p>
@@ -44,10 +44,8 @@ export default function ChatPanel({
               }`}
             >
               <div
-                className={`max-w-[85%] min-w-0 rounded-xl  ${
-                  isUser
-                    ? "bg-white/5 px-3 py-2.5"
-                    : "bg-transparent pr-3 pl-1 py-2.5"
+                className={`max-w-[90%] min-w-0 rounded-xl  ${
+                  isUser ? "bg-white/5 px-3 py-2.5" : "bg-transparent pl-1 py-1"
                 }`}
               >
                 <p className="whitespace-pre-wrap wrap-break-word text-[13px] leading-relaxed text-zinc-300">

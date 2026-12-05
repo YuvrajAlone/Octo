@@ -7,7 +7,9 @@ type ExportProject = {
   files: Record<string, ProjectFile>;
 };
 
-export async function exportProjectZip(project: ExportProject | null) {
+export async function exportProjectZip(
+  project: ExportProject | null,
+): Promise<void> {
   if (!project) return;
 
   try {
@@ -16,7 +18,7 @@ export async function exportProjectZip(project: ExportProject | null) {
 
     const zip = new JSZip();
 
-    // Normalize files
+    // Normalize project files first
     const fileMap: Record<string, string> = {};
 
     for (const [path, content] of Object.entries(project.files)) {
@@ -26,8 +28,36 @@ export async function exportProjectZip(project: ExportProject | null) {
       fileMap[path] = fileCode;
     }
 
+    // Detect project type after fileMap is populated
+    const isTypeScriptProject = Object.keys(fileMap).some((path) =>
+      /\.(ts|tsx)$/i.test(path),
+    );
+
+    const entryFile = isTypeScriptProject ? "index.tsx" : "index.jsx";
+
     // Detect dependencies
     const detectedDeps = detectDependencies(fileMap);
+
+    const devDependencies: Record<string, string> = {
+      "@vitejs/plugin-react": "^4.2.0",
+      vite: "^5.0.0",
+      tailwindcss: "^3.4.0",
+      autoprefixer: "^10.4.0",
+      postcss: "^8.4.0",
+    };
+
+    const scripts: Record<string, string> = {
+      dev: "vite",
+      build: "vite build",
+      preview: "vite preview",
+    };
+
+    if (isTypeScriptProject) {
+      devDependencies.typescript = "^5.4.5";
+      devDependencies["@types/react"] = "^18.2.79";
+      devDependencies["@types/react-dom"] = "^18.2.25";
+      scripts.typecheck = "tsc --noEmit";
+    }
 
     // Add package.json
     zip.file(
@@ -40,26 +70,13 @@ export async function exportProjectZip(project: ExportProject | null) {
           private: true,
           version: "0.1.0",
           type: "module",
-
-          scripts: {
-            dev: "vite",
-            build: "vite build",
-            preview: "vite preview",
-          },
-
+          scripts,
           dependencies: {
             react: "^18.2.0",
             "react-dom": "^18.2.0",
             ...detectedDeps,
           },
-
-          devDependencies: {
-            "@vitejs/plugin-react": "^4.2.0",
-            vite: "^5.0.0",
-            tailwindcss: "^3.4.0",
-            autoprefixer: "^10.4.0",
-            postcss: "^8.4.0",
-          },
+          devDependencies,
         },
         null,
         2,
@@ -67,28 +84,58 @@ export async function exportProjectZip(project: ExportProject | null) {
     );
 
     // Add vite.config.js
-    zip.file(
-      "vite.config.js",
-      `import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+    const viteConfig = isTypeScriptProject
+      ? `import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+});
+`
+      : `import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
   esbuild: {
-    loader: 'jsx',
+    loader: "jsx",
     include: /src\\/.*\\.jsx?$/,
     exclude: [],
   },
-  optimizeDeps: {
-    esbuildOptions: {
-      loader: {
-        '.js': 'jsx',
-      },
-    },
-  },
 });
-`,
-    );
+`;
+
+    zip.file("vite.config.js", viteConfig);
+
+    // Add tsconfig.json for TypeScript projects
+    if (isTypeScriptProject) {
+      zip.file(
+        "tsconfig.json",
+        JSON.stringify(
+          {
+            compilerOptions: {
+              target: "ES2020",
+              lib: ["ES2020", "DOM", "DOM.Iterable"],
+              module: "ESNext",
+              moduleResolution: "Bundler",
+              jsx: "react-jsx",
+              strict: true,
+              noEmit: true,
+              skipLibCheck: true,
+              isolatedModules: true,
+              resolveJsonModule: true,
+              esModuleInterop: true,
+              allowSyntheticDefaultImports: true,
+              forceConsistentCasingInFileNames: true,
+              types: ["vite/client"],
+            },
+            include: ["src"],
+          },
+          null,
+          2,
+        ),
+      );
+    }
 
     // Add index.html
     zip.file(
@@ -103,20 +150,26 @@ export default defineConfig({
 </head>
 <body>
   <div id="root"></div>
-  <script type="module" src="/src/index.jsx"></script>
+  <script type="module" src="/src/${entryFile}"></script>
 </body>
 </html>
 `,
     );
 
-    // Add src/index.jsx
+    // Add src/index.jsx or src/index.tsx
     zip.file(
-      "src/index.jsx",
-      `import React from 'react';
-import { createRoot } from 'react-dom/client';
-import App from './App';
+      `src/${entryFile}`,
+      `import React from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App";
 
-createRoot(document.getElementById('root')).render(<App />);
+const rootElement = document.getElementById("root");
+
+if (!rootElement) {
+  throw new Error("Root element was not found");
+}
+
+createRoot(rootElement).render(<App />);
 `,
     );
 

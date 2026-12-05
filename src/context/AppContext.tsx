@@ -236,7 +236,7 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
 
         try {
           await fetch(`/api/projects/${id}/files`, {
-            method: "PUT",
+            method: "PATCH",
             headers: {
               "Content-Type": "application/json",
             },
