@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import {
   SandpackCodeEditor,
   SandpackLayout,
@@ -31,38 +31,60 @@ type SandpackFileWatcherProps = {
 function SandpackFileWatcher({ onLiveFilesChange }: SandpackFileWatcherProps) {
   const { sandpack } = useSandpack();
   const { files } = sandpack;
+
   const { activeProject, updateProjectFiles } = useAppContext();
 
   const activeProjectRef = useRef(activeProject);
+  const lastFilesSignatureRef = useRef("");
 
   useEffect(() => {
     activeProjectRef.current = activeProject;
   }, [activeProject]);
 
   useEffect(() => {
-    const project = activeProjectRef.current;
-    if (!project) return;
     const updatedFiles: LiveFiles = {};
-    let hasChanges = false;
 
     for (const [path, fileObj] of Object.entries(files)) {
-      const fileCode = fileObj.code;
-      updatedFiles[path] = fileCode;
+      updatedFiles[path] = fileObj.code;
+    }
+
+    // Create a stable signature of file paths and contents
+    const signature = JSON.stringify(
+      Object.entries(updatedFiles).sort(([a], [b]) => a.localeCompare(b)),
+    );
+
+    // Prevent repeated updates for identical Sandpack files
+    if (signature === lastFilesSignatureRef.current) {
+      return;
+    }
+
+    lastFilesSignatureRef.current = signature;
+
+    const project = activeProjectRef.current;
+
+    if (!project) return;
+
+    let hasChanges = false;
+
+    for (const [path, fileCode] of Object.entries(updatedFiles)) {
       const originalContent =
         typeof project.files[path] === "string"
           ? project.files[path]
           : project.files[path]?.content;
-      if (originalContent !== undefined && originalContent !== fileCode) {
+
+      if (originalContent !== fileCode) {
         hasChanges = true;
+        break;
       }
     }
 
-    // Sync live files to parent
     onLiveFilesChange(updatedFiles);
+
     if (hasChanges) {
       updateProjectFiles(updatedFiles);
     }
-  }, [files]);
+  }, [files, onLiveFilesChange, updateProjectFiles]);
+
   return null;
 }
 
@@ -70,31 +92,37 @@ const PreviewPanel = ({ project, activeFile, showCode }: PreviewPanelProps) => {
   const [showErrorOverlay, setShowErrorOverlay] = useState(true);
   // Keep local state of files that updates as user types
   const [liveFiles, setLiveFiles] = useState(project.files);
-  const [prevProjectKey, setPrevProjectKey] = useState(`${project.id}`);
 
-  const currentKey = `${project.id}`;
-  if (prevProjectKey !== currentKey) {
-    setPrevProjectKey(currentKey);
+  useEffect(() => {
     setLiveFiles(project.files);
-  }
+  }, [project.id, project.files]);
 
-  const handleLiveFilesChange = (newFiles: LiveFiles) => {
+  const handleLiveFilesChange = useCallback((newFiles: LiveFiles) => {
     setLiveFiles((prev) => {
-      let changed = false;
+      const prevPaths = Object.keys(prev);
+      const newPaths = Object.keys(newFiles);
 
-      for (const [p, code] of Object.entries(newFiles)) {
+      // Check if the file count changed
+      if (prevPaths.length !== newPaths.length) {
+        return newFiles;
+      }
+
+      // Check if any file content changed
+      for (const path of newPaths) {
         const previousContent =
-          typeof prev[p] === "string" ? prev[p] : prev[p]?.content;
+          typeof prev[path] === "string"
+            ? prev[path]
+            : (prev[path]?.content ?? "");
 
-        if (previousContent !== code) {
-          changed = true;
-          break;
+        if (previousContent !== newFiles[path]) {
+          return newFiles;
         }
       }
 
-      return changed ? newFiles : prev;
+      // No changes: prevent another state update
+      return prev;
     });
-  };
+  }, []);
 
   // Convert liveFiles to Sandpack format
   const sandpackFiles = useMemo<

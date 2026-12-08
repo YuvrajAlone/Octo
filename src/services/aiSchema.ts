@@ -8,9 +8,9 @@ export const GenerationResultSchema = z.object({
 export const FileOpSchema = z.object({
   op: z.enum(["create", "update", "delete"]),
   path: z.string(),
-  content: z.string().nullable().optional(),
-  search: z.string().nullable().optional(),
-  replace: z.string().nullable().optional(),
+  content: z.string().nullable(),
+  search: z.string().nullable(),
+  replace: z.string().nullable(),
 });
 
 export const RevisionResultSchema = z.object({
@@ -37,3 +37,4 @@ export const FileCodeSchema = z.object({
 
 export type FilePlan = z.input<typeof FilePlanSchema>;
 export type PlannedFile = FilePlan["files"][number];
+export type FileOperation = z.infer<typeof FileOpSchema>;

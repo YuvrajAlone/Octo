@@ -44,7 +44,7 @@ export default function ChatPanel({
               }`}
             >
               <div
-                className={`max-w-[90%] min-w-0 rounded-xl  ${
+                className={`max-w-[90%] min-w-0 rounded-2xl  ${
                   isUser ? "bg-white/5 px-3 py-2.5" : "bg-transparent pl-1 py-1"
                 }`}
               >
