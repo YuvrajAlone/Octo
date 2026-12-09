@@ -35,9 +35,10 @@ export default function PromptInput({
 
     if (!input.trim() || loading) return;
 
-    await onSubmit(input.trim());
-
+    const submittedPrompt = input.trim();
     setInput("");
+
+    await onSubmit(submittedPrompt);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -76,7 +77,7 @@ export default function PromptInput({
             placeholder="Articulate your vision..."
             disabled={loading}
             rows={2}
-            className="w-full p-4 pb-0 resize-none placeholder:text-white/40 outline-none bg-transparent text-white text-base scrollbar-none"
+            className="w-full p-4 pb-0 resize-none placeholder:text-white/40 outline-none bg-transparent text-white text-base scrollbar-none disabled:cursor-not-allowed"
           />
 
           <div className="flex items-center justify-between pb-3 px-3 gap-2">
@@ -90,7 +91,8 @@ export default function PromptInput({
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
-                className="flex items-center justify-center p-1.5 text-white/70 rounded-full  hover:text-white hover:bg-white/8 cursor-pointer"
+                disabled={loading}
+                className="flex items-center justify-center p-1.5 text-white/70 rounded-full  hover:text-white hover:bg-white/8 cursor-pointer disabled:cursor-not-allowed"
               >
                 <MicIcon size={18} />
               </button>
@@ -134,7 +136,7 @@ export default function PromptInput({
         placeholder="Ask OCTO..."
         disabled={loading}
         rows={1}
-        className="min-h-7 flex-1 resize-none overflow-hidden border-none bg-transparent py-1 text-sm leading-5 text-white/90 outline-none placeholder:text-zinc-500 disabled:opacity-50"
+        className="min-h-7 flex-1 resize-none overflow-hidden border-none bg-transparent py-1 text-sm leading-5 text-white/90 outline-none placeholder:text-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed"
       />
 
       <button

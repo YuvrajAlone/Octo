@@ -7,6 +7,7 @@ import {
   useContext,
   useState,
   type ReactNode,
+  useCallback,
 } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
@@ -156,27 +157,29 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const loadProject = async (id: string, silent = false) => {
-    if (!clerkReady) return;
+  const loadProject = useCallback(
+    async (id: string, silent = false) => {
+      if (!clerkReady) return;
 
-    if (!silent) setLoadingActiveProject(true);
+      if (!silent) setLoadingActiveProject(true);
 
-    try {
-      const response = await fetch(`/api/projects/${id}`);
+      try {
+        const response = await fetch(`/api/projects/${id}`);
 
-      if (!response.ok) {
-        throw new Error("Failed to load project");
+        if (!response.ok) {
+          throw new Error("Failed to load project");
+        }
+
+        const data = await response.json();
+        setActiveProject(data);
+      } catch (error) {
+        console.error("Failed to load project:", error);
+      } finally {
+        if (!silent) setLoadingActiveProject(false);
       }
-
-      const data = await response.json();
-
-      setActiveProject(data);
-    } catch (error) {
-      console.error("Failed to load project:", error);
-    } finally {
-      if (!silent) setLoadingActiveProject(false);
-    }
-  };
+    },
+    [clerkReady],
+  );
 
   useEffect(() => {
     if (!clerkReady || !activeProject?.id) return;
@@ -200,7 +203,24 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   }, [clerkReady, activeProject?.id, activeProject?.status, loadProject]);
 
   const handleChat = async (prompt: string): Promise<void> => {
-    if (!clerkReady || !activeProject || !prompt.trim() || chatLoading) return;
+    const message = prompt.trim();
+
+    if (!clerkReady || !activeProject || !message || chatLoading) return;
+
+    setActiveProject((previous) =>
+      previous
+        ? {
+            ...previous,
+            messages: [
+              ...(previous.messages ?? []),
+              {
+                role: "user",
+                content: message,
+              },
+            ],
+          }
+        : previous,
+    );
 
     setChatLoading(true);
 
@@ -211,7 +231,7 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          prompt: prompt.trim(),
+          prompt: message,
         }),
       });
 
@@ -220,7 +240,6 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
       }
 
       const data: ChatResponse = await response.json();
-
       setActiveProject(data);
     } catch (error) {
       console.error("Revision request failed:", error);

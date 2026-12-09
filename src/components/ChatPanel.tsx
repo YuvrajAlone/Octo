@@ -57,7 +57,7 @@ export default function ChatPanel({
         })}
 
         {loading && (
-          <div className="flex items-start pl-2">
+          <div className="flex items-start pl-2 pt-2">
             <div className="flex-1">
               <div className="dot-loader">
                 <span></span>
