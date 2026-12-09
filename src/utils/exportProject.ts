@@ -19,19 +19,34 @@ export async function exportProjectZip(
     const zip = new JSZip();
 
     // Normalize project files first
+    const normalizePath = (path: string) =>
+      `/${path.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+
     const fileMap: Record<string, string> = {};
 
-    for (const [path, content] of Object.entries(project.files)) {
-      const fileCode =
-        typeof content === "string" ? content : content?.content || "";
+    for (const [rawPath, content] of Object.entries(project.files)) {
+      const path = normalizePath(rawPath);
 
-      fileMap[path] = fileCode;
+      fileMap[path] =
+        typeof content === "string" ? content : content?.content || "";
     }
 
-    // Detect project type after fileMap is populated
-    const isTypeScriptProject = Object.keys(fileMap).some((path) =>
-      /\.(ts|tsx)$/i.test(path),
-    );
+    const hasJavaScriptEntry =
+      Boolean(fileMap["/App.js"]) || Boolean(fileMap["/App.jsx"]);
+
+    const isTypeScriptProject =
+      !hasJavaScriptEntry &&
+      Object.keys(fileMap).some((path) => /\.(ts|tsx)$/i.test(path));
+
+    const wrongExtension = isTypeScriptProject
+      ? /\.(js|jsx)$/i
+      : /\.(ts|tsx)$/i;
+
+    for (const path of Object.keys(fileMap)) {
+      if (wrongExtension.test(path)) {
+        delete fileMap[path];
+      }
+    }
 
     const entryFile = isTypeScriptProject ? "index.tsx" : "index.jsx";
 

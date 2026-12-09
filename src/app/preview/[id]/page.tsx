@@ -70,10 +70,19 @@ function Preview() {
     );
   }
 
+  const filePaths = Object.keys(activeProject?.files ?? {});
+
+  const hasJavaScriptEntry = filePaths.some((path) =>
+    /(^|\/)App\.(js|jsx)$/i.test(path),
+  );
+
+  const isTypeScriptProject =
+    !hasJavaScriptEntry && filePaths.some((path) => /\.(ts|tsx)$/i.test(path));
+
   return (
     <div className="h-screen w-screen  bg-[#09090b]  overflow-hidden">
       <SandpackProvider
-        template="react-ts"
+        template={isTypeScriptProject ? "react-ts" : "react"}
         files={sandpackFiles}
         customSetup={{ dependencies }}
         options={{

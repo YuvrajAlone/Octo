@@ -34,9 +34,26 @@ export async function PATCH(
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
+    const incomingPaths = Object.keys(files);
+
+    const hasJavaScriptEntry = incomingPaths.some((path) =>
+      /(^|\/)App\.(js|jsx)$/i.test(path),
+    );
+
+    const isTypeScriptProject =
+      !hasJavaScriptEntry &&
+      incomingPaths.some((path) => /\.(ts|tsx)$/i.test(path));
+
     // Rebuild project files map with content & hashes
     const newFiles: Record<string, { content: string; hash: string }> = {};
     for (const [path, content] of Object.entries(files)) {
+      if (
+        !isTypeScriptProject &&
+        (/\.(ts|tsx)$/i.test(path) || /(^|\/)tsconfig\.json$/i.test(path))
+      ) {
+        continue;
+      }
+
       if (typeof content === "string") {
         newFiles[path] = {
           content,

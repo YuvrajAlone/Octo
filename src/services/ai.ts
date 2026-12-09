@@ -100,8 +100,36 @@ export async function generateProject(
       },
     ]);
 
-  // Determine project language
-  const isTypeScript = plan.files.some((file) => /\.(ts|tsx)$/.test(file.path));
+  // Determine project language and remove mixed files
+  const normalizePath = (path: string) =>
+    `/${path.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+
+  const normalizedFiles = plan.files.map((file) => ({
+    ...file,
+    path: normalizePath(file.path),
+  }));
+
+  const hasJavaScriptEntry = normalizedFiles.some((file) =>
+    /^\/App\.(js|jsx)$/i.test(file.path),
+  );
+
+  const isTypeScript =
+    !hasJavaScriptEntry &&
+    normalizedFiles.some((file) => /\.(ts|tsx)$/i.test(file.path));
+
+  const wrongSourceExtension = isTypeScript ? /\.(js|jsx)$/i : /\.(ts|tsx)$/i;
+
+  plan.files = normalizedFiles.filter((file) => {
+    if (wrongSourceExtension.test(file.path)) {
+      return false;
+    }
+
+    if (!isTypeScript && /^\/tsconfig\.json$/i.test(file.path)) {
+      return false;
+    }
+
+    return true;
+  });
 
   const appPath = isTypeScript ? "/App.tsx" : "/App.js";
 

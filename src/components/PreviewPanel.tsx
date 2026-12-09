@@ -155,11 +155,20 @@ const PreviewPanel = ({ project, activeFile, showCode }: PreviewPanelProps) => {
     return detectDependencies(files);
   }, [liveFiles]);
 
+  const filePaths = Object.keys(liveFiles);
+
+  const hasJavaScriptEntry = filePaths.some((path) =>
+    /(^|\/)App\.(js|jsx)$/i.test(path),
+  );
+
+  const isTypeScriptProject =
+    !hasJavaScriptEntry && filePaths.some((path) => /\.(ts|tsx)$/i.test(path));
+
   return (
     <div className="flex h-full min-h-0 w-full  overflow-hidden bg-[#09090b]">
       <SandpackProvider
         key={project.id}
-        template="react-ts"
+        template={isTypeScriptProject ? "react-ts" : "react"}
         files={sandpackFiles}
         customSetup={{ dependencies }}
         options={{
