@@ -170,7 +170,13 @@ const PreviewPanel = ({ project, activeFile, showCode }: PreviewPanelProps) => {
         key={project.id}
         template={isTypeScriptProject ? "react-ts" : "react"}
         files={sandpackFiles}
-        customSetup={{ dependencies }}
+        customSetup={{
+          dependencies: {
+            ...dependencies,
+            "@babel/core": "7.29.17",
+            "@babel/runtime": "7.29.17",
+          },
+        }}
         options={{
           externalResources: [
             "https://cdn.tailwindcss.com",
