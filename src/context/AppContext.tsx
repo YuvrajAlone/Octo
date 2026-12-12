@@ -55,7 +55,7 @@ type AppContextType = {
   activeFile: string;
   setActiveFile: React.Dispatch<React.SetStateAction<string>>;
   loadingActiveProject: boolean;
-  loadProject: (id: string, silent?: boolean) => Promise<void>;
+  loadProject: (id: string, silent?: boolean) => Promise<boolean>;
   showCode: boolean;
   setShowCode: React.Dispatch<React.SetStateAction<boolean>>;
   chatLoading: boolean;
@@ -158,24 +158,37 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   };
 
   const loadProject = useCallback(
-    async (id: string, silent = false) => {
-      if (!clerkReady) return;
+    async (id: string, silent = false): Promise<boolean> => {
+      if (!clerkReady) return false;
 
-      if (!silent) setLoadingActiveProject(true);
+      if (!silent) {
+        setLoadingActiveProject(true);
+        setActiveProject(null);
+      }
 
       try {
         const response = await fetch(`/api/projects/${id}`);
 
         if (!response.ok) {
-          throw new Error("Failed to load project");
+          throw new Error("Project not found");
         }
 
         const data = await response.json();
         setActiveProject(data);
+
+        return true;
       } catch (error) {
         console.error("Failed to load project:", error);
+
+        if (!silent) {
+          setActiveProject(null);
+        }
+
+        return false;
       } finally {
-        if (!silent) setLoadingActiveProject(false);
+        if (!silent) {
+          setLoadingActiveProject(false);
+        }
       }
     },
     [clerkReady],

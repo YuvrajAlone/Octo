@@ -48,12 +48,24 @@ export default function PromptInput({
     }
   };
 
+  const MAX_INPUT_HEIGHT = 96;
+
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInput(e.target.value);
-
-    e.target.style.height = "auto";
-    e.target.style.height = `${e.target.scrollHeight}px`;
   };
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    textarea.style.height = "auto";
+
+    const nextHeight = Math.min(textarea.scrollHeight, MAX_INPUT_HEIGHT);
+
+    textarea.style.height = `${nextHeight}px`;
+    textarea.style.overflowY =
+      textarea.scrollHeight > MAX_INPUT_HEIGHT ? "auto" : "hidden";
+  }, [input]);
 
   if (variant === "glass") {
     return (
@@ -72,7 +84,7 @@ export default function PromptInput({
           <textarea
             ref={textareaRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder="Articulate your vision..."
             disabled={loading}
@@ -136,7 +148,7 @@ export default function PromptInput({
         placeholder="Ask OCTO..."
         disabled={loading}
         rows={1}
-        className="min-h-7 flex-1 resize-none overflow-hidden border-none bg-transparent py-1 text-sm leading-5 text-white/90 outline-none placeholder:text-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="min-h-7 max-h-32 flex-1 resize-none overflow-y-auto border-none bg-transparent py-1 text-sm leading-5 text-white/90 outline-none placeholder:text-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 scrollbar-none"
       />
 
       <button

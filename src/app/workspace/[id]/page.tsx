@@ -1,5 +1,5 @@
 "use client";
-
+import { useRouter } from "next/navigation";
 import { useAppContext } from "@/src/context/AppContext";
 import { useParams } from "next/navigation";
 import { Loader } from "lucide-react";
@@ -37,11 +37,26 @@ function Workspace() {
     handleChat,
   } = useAppContext();
   const [leftTab, setLeftTab] = useState("chat");
+  const [projectNotFound, setProjectNotFound] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (!id) return;
-    loadProject(id);
-  }, [id]);
+
+    let cancelled = false;
+
+    setProjectNotFound(false);
+
+    loadProject(id).then((loaded) => {
+      if (!cancelled && !loaded) {
+        setProjectNotFound(true);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, loadProject]);
 
   const handleOpenPreview = () => {
     if (!id) return;
@@ -53,10 +68,31 @@ function Workspace() {
     exportProjectZip(activeProject);
   };
 
-  if (loadingActiveProject || !activeProject) {
+  if (loadingActiveProject) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader className="animate-spin [animation-duration:2s]" />
+      </div>
+    );
+  }
+
+  if (projectNotFound || !activeProject) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#09090b] text-zinc-300">
+        <h1 className="text-xl font-semibold">
+          Project not found <span className="text-red-500">!</span>
+        </h1>
+
+        <p className="text-sm text-zinc-500">
+          This project doesn't exist or you don't have access to it.
+        </p>
+
+        <button
+          onClick={() => router.push("/")}
+          className=" text-zinc-700 px-4 py-2 text-sm hover:text-zinc-300 cursor-pointer"
+        >
+          Back to Dashboard
+        </button>
       </div>
     );
   }

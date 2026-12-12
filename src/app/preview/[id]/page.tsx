@@ -1,5 +1,5 @@
 "use client";
-
+import { useRouter } from "next/navigation";
 import { useAppContext } from "@/src/context/AppContext";
 import ProtectedRoute from "@/src/components/ProtectedRoute";
 import { Suspense } from "react";
@@ -30,12 +30,26 @@ function Preview() {
   const { id } = useParams<{ id: string }>();
   const { activeProject, loadingActiveProject, loadProject } = useAppContext();
   const [showErrorOverlay, setShowErrorOverlay] = useState(true);
+  const [projectNotFound, setProjectNotFound] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
-    if (id) {
-      loadProject(id);
-    }
-  }, [id]);
+    if (!id) return;
+
+    let cancelled = false;
+
+    setProjectNotFound(false);
+
+    loadProject(id).then((loaded) => {
+      if (!cancelled && !loaded) {
+        setProjectNotFound(true);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, loadProject]);
 
   const sandpackFiles = useMemo<SandpackFiles>(() => {
     if (!activeProject?.files) return {};
@@ -62,10 +76,31 @@ function Preview() {
     return detectDependencies(files);
   }, [activeProject?.files]);
 
-  if (loadingActiveProject || !activeProject) {
+  if (loadingActiveProject) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#09090b]">
         <Loader className="animate-spin [animation-duration:2s]" />
+      </div>
+    );
+  }
+
+  if (projectNotFound || !activeProject) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#09090b] text-zinc-300">
+        <h1 className="text-xl font-semibold">
+          Project not found <span className="text-red-500">!</span>
+        </h1>
+
+        <p className="text-sm text-zinc-500">
+          This project doesn't exist or you don't have access to it.
+        </p>
+
+        <button
+          onClick={() => router.push("/")}
+          className=" text-zinc-700 px-4 py-2 text-sm hover:text-zinc-300"
+        >
+          Back to Dashboard
+        </button>
       </div>
     );
   }
