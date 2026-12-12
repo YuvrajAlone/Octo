@@ -1,11 +1,5 @@
 import { useState, ComponentProps, useRef, useEffect } from "react";
-import {
-  Plus,
-  MicIcon,
-  Loader2Icon,
-  ArrowRightIcon,
-  Upload,
-} from "lucide-react";
+import { Plus, MicIcon, Loader2Icon, ArrowRightIcon } from "lucide-react";
 
 type PromptInputProps = {
   loading?: boolean;
@@ -13,6 +7,25 @@ type PromptInputProps = {
   onSubmit: (prompt: string) => void | Promise<void | boolean>;
   loginMessage?: boolean;
 };
+
+type SpeechEvent = {
+  resultIndex: number;
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+};
+
+type SpeechRecognitionInstance = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: ((event: SpeechEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
 
 export default function PromptInput({
   onSubmit,
@@ -23,6 +36,9 @@ export default function PromptInput({
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const autoFocus = true;
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
 
   useEffect(() => {
     if (autoFocus && textareaRef.current) {
@@ -67,6 +83,53 @@ export default function PromptInput({
       textarea.scrollHeight > MAX_INPUT_HEIGHT ? "auto" : "hidden";
   }, [input]);
 
+  useEffect(() => {
+    const browserWindow = window as Window & {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+
+    const SpeechRecognition =
+      browserWindow.SpeechRecognition ?? browserWindow.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) return;
+
+    setSpeechSupported(true);
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[event.resultIndex][0].transcript;
+
+      setInput((previous) => `${previous} ${transcript}`.trim());
+    };
+
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+
+    recognitionRef.current = recognition;
+
+    return () => {
+      recognition.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  const handleMicClick = () => {
+    if (!recognitionRef.current || !speechSupported || loading) return;
+
+    if (isListening) {
+      recognitionRef.current.stop();
+      return;
+    }
+
+    recognitionRef.current.start();
+    setIsListening(true);
+  };
+
   if (variant === "glass") {
     return (
       <>
@@ -92,35 +155,35 @@ export default function PromptInput({
             className="w-full p-4 pb-0 resize-none placeholder:text-white/40 outline-none bg-transparent text-white text-base scrollbar-none disabled:cursor-not-allowed"
           />
 
-          <div className="flex items-center justify-between pb-3 px-3 gap-2">
-            <label
-              htmlFor="file"
-              className=" text-white/70 hover:text-white hover:bg-white/8 p-1.5 rounded-full cursor-pointer flex items-center justify-center"
+          <div className="flex items-center justify-between gap-2 px-3 pb-3">
+            <button
+              type="button"
+              onClick={handleMicClick}
+              disabled={loading || !speechSupported}
+              aria-label={isListening ? "Stop recording" : "Start voice input"}
+              className={`flex items-center justify-center rounded-full p-1.5 cursor-pointer disabled:cursor-not-allowed ${
+                isListening
+                  ? "bg-red-500/20 text-red-400 hover:bg-red-500/30 hover:text-red-300"
+                  : "text-white/70 hover:bg-white/8 hover:text-white"
+              }`}
             >
-              <input type="file" id="file" hidden />
-              <Upload size={18} />
-            </label>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={loading}
-                className="flex items-center justify-center p-1.5 text-white/70 rounded-full  hover:text-white hover:bg-white/8 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <MicIcon size={18} />
-              </button>
+              <MicIcon
+                size={18}
+                className={isListening ? "animate-pulse" : ""}
+              />
+            </button>
 
-              <button
-                type="submit"
-                disabled={!input.trim() || loading}
-                className="flex items-center justify-center p-1.5 rounded-full bg-zinc-200 text-black hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {loading ? (
-                  <Loader2Icon size={18} className="animate-spin" />
-                ) : (
-                  <ArrowRightIcon size={18} />
-                )}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={!input.trim() || loading}
+              className="flex items-center justify-center rounded-full bg-zinc-200 p-1.5 text-black hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {loading ? (
+                <Loader2Icon size={18} className="animate-spin" />
+              ) : (
+                <ArrowRightIcon size={18} />
+              )}
+            </button>
           </div>
         </form>
       </>
@@ -132,13 +195,19 @@ export default function PromptInput({
       onSubmit={handleSubmit}
       className="flex items-center gap-1.5 rounded-4xl border border-zinc-800 bg-white/3 p-1.5 backdrop-blur-xl transition-all"
     >
-      <label
-        htmlFor="file"
-        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/5 hover:text-white"
+      <button
+        type="button"
+        onClick={handleMicClick}
+        disabled={loading || !speechSupported}
+        aria-label={isListening ? "Stop recording" : "Start voice input"}
+        className={`flex items-center justify-center rounded-full p-1.5 cursor-pointer disabled:cursor-not-allowed ${
+          isListening
+            ? "bg-red-500/20 text-red-400 hover:bg-red-500/30 hover:text-red-300"
+            : "text-white/70 hover:bg-white/8 hover:text-white"
+        }`}
       >
-        <input type="file" id="file" hidden />
-        <Plus size={18} />
-      </label>
+        <MicIcon size={18} className={isListening ? "animate-pulse" : ""} />
+      </button>
 
       <textarea
         ref={textareaRef}
