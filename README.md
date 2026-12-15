@@ -1,6 +1,8 @@
 # OCTO — AI Website Builder
 
-\<p align="center"> \<strong>Turn your ideas into websites with AI.\</strong> \<br /> Build, preview, and customize websites using natural language. \</p>
+> Turn your ideas into websites with AI.
+>
+> Build, preview, and customize websites using natural language.
 
 ---
 
@@ -47,28 +49,31 @@ OCTO is designed to make website creation more accessible, whether you're a deve
 
 OCTO follows a full-stack architecture where the frontend communicates with backend API routes to manage projects and AI generation.
 
+```text
 User Prompt
-│
-▼
+    |
+    v
 Next.js Application
-│
-▼
+    |
+    v
 Backend API Routes
-│
-├── Clerk Authentication
-│
-├── Drizzle ORM ──► Neon PostgreSQL
-│
-└── AI Generation
-│
-├── LangChain
-└── OpenAI
-│
-▼
-Generated Project Files
-│
-▼
-Sandpack Live Preview
+    |
+    +---- Clerk Authentication
+    |
+    +---- Drizzle ORM --------> Neon PostgreSQL
+    |
+    +---- AI Generation
+              |
+              +---- LangChain
+              |
+              +---- OpenAI
+                      |
+                      v
+              Generated Project Files
+                      |
+                      v
+              Sandpack Live Preview
+```
 
 ## Getting Started
 
@@ -163,8 +168,6 @@ Octo/
 └── README.md
 ```
 
-_Note: The structure above is a high-level overview._
-
 ## Deployment
 
 OCTO is deployed on Vercel.
@@ -179,18 +182,4 @@ To deploy your own instance, configure the required environment variables in you
 - Enhanced project collaboration
 - More flexible design controls
 
-## Contributing
-
-Contributions, suggestions, and feedback are welcome.
-
-If you would like to contribute:
-
-1. Fork the repository.
-2. Create a new branch.
-3. Make your changes.
-4. Commit your changes.
-5. Open a Pull Request.
-
-\<p align="center">
-&#x20; Built with ❤️ and AI.
-\</p>
+_Built with ❤️ and AI._
