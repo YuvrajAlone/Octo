@@ -84,7 +84,7 @@ function Preview() {
     );
   }
 
-  if (projectNotFound || !activeProject) {
+  if (projectNotFound) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#09090b] text-zinc-300">
         <h1 className="text-xl font-semibold">

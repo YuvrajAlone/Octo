@@ -134,9 +134,9 @@ export default function PromptInput({
     return (
       <>
         {loginMessage ? (
-          <p className="mt-3 text-sm text-white/60">Sign in to begin.</p>
+          <p className="mt-3 text-base text-red-600">Sign in to begin!</p>
         ) : (
-          <p className="mt-3 text-sm text-white/50">
+          <p className="mt-3 text-base text-white/50">
             Describe your idea. OCTO will turn it into a website.
           </p>
         )}
